@@ -1,4 +1,4 @@
-const CACHE = 'padara-ket-app-v8';
+const CACHE = 'padara-ket-app-v9';
 const APP_SHELL = [
   './',
   './index.html',
@@ -54,38 +54,86 @@ async function preparePage(response) {
   window.pk17cInstall = function(){};
 
   function repairRiderTab(){
-    var original = window.pk17BookRider;
-    if (typeof original !== 'function' || original.__pkRiderRepair) return;
+    var shell = document.getElementById('pk17Shell');
+    var nav = shell && shell.querySelector('.pk17-bottom');
+    if (nav) {
+      nav.style.zIndex = '2105';
+      nav.style.pointerEvents = 'auto';
+    }
+  }
 
-    var repaired = function(){
-      original.apply(window, arguments);
-      var panel = document.getElementById('pk23gBookRider');
-      var shell = document.getElementById('pk17Shell');
-      if (!panel || !shell) return;
+  function openBookRiderForm(){
+    var shell = document.getElementById('pk17Shell');
+    if (!shell) return;
+
+    var panel = document.getElementById('pk23gBookRider');
+    if (!panel) {
+      panel = document.createElement('section');
+      panel.id = 'pk23gBookRider';
+      panel.style.cssText = 'display:block;position:static;z-index:auto;pointer-events:auto;width:auto;max-width:760px;margin:16px auto 110px;padding:18px;background:#fff;border:3px solid #f58220;border-radius:18px;box-shadow:0 8px 24px rgba(0,0,0,.14);box-sizing:border-box';
+      panel.innerHTML = '<h2 style="margin:0 0 8px;font-size:26px">🏍 BOOK A RIDER</h2>' +
+        '<p style="margin:0 0 16px;color:#555">Pick up and deliver within Gamay.</p>' +
+        '<label style="display:block;font-weight:800">Pickup Location<input data-pk-rider="pickup" placeholder="PICKUP LOCATION" style="display:block;width:100%;box-sizing:border-box;padding:13px;margin:6px 0 12px;font-size:17px"></label>' +
+        '<label style="display:block;font-weight:800">Drop-off Location<input data-pk-rider="dropoff" placeholder="DROP-OFF LOCATION" style="display:block;width:100%;box-sizing:border-box;padding:13px;margin:6px 0 12px;font-size:17px"></label>' +
+        '<label style="display:block;font-weight:800">Recipient Name<input data-pk-rider="recipient" placeholder="RECIPIENT NAME" style="display:block;width:100%;box-sizing:border-box;padding:13px;margin:6px 0 12px;font-size:17px"></label>' +
+        '<label style="display:block;font-weight:800">Mobile Number<input data-pk-rider="mobile" placeholder="MOBILE NUMBER" inputmode="tel" style="display:block;width:100%;box-sizing:border-box;padding:13px;margin:6px 0 12px;font-size:17px"></label>' +
+        '<label style="display:block;font-weight:800">Service / Item<select data-pk-rider="service" style="display:block;width:100%;box-sizing:border-box;padding:13px;margin:6px 0 12px;font-size:17px"><option>SMALL PARCEL</option><option>FOOD / GROCERY</option><option>DOCUMENT</option><option>ERRAND / PURCHASE</option><option>OTHER</option></select></label>' +
+        '<label style="display:block;font-weight:800">Rider Instructions (optional)<textarea data-pk-rider="notes" placeholder="RIDER INSTRUCTIONS" style="display:block;width:100%;box-sizing:border-box;min-height:84px;padding:13px;margin:6px 0 12px;font-size:17px"></textarea></label>' +
+        '<p><b>Fare:</b> calculated/approved using PADARA KET rates before confirmation.</p>' +
+        '<button type="button" data-pk-rider="submit" style="width:100%;padding:15px;background:#f58220;color:#fff;border:0;border-radius:12px;font-size:17px;font-weight:900">CONTINUE RIDER REQUEST</button>' +
+        '<p data-pk-rider="status" role="status" aria-live="polite"></p>' +
+        '<button type="button" data-pk-rider="close" style="width:100%;padding:12px;margin-top:6px;background:#555;color:#fff;border:0;border-radius:12px;font-weight:800">CLOSE</button>';
 
       var nav = shell.querySelector('.pk17-bottom');
-      panel.style.position = 'static';
-      panel.style.zIndex = 'auto';
-      panel.style.pointerEvents = 'auto';
-      panel.style.width = 'auto';
-      panel.style.maxWidth = 'none';
-      panel.style.margin = '16px 0 110px';
+      if (nav) shell.insertBefore(panel, nav);
+      else shell.appendChild(panel);
 
-      if (!shell.contains(panel)) {
-        if (nav) shell.insertBefore(panel, nav);
-        else shell.appendChild(panel);
-      }
-      if (nav) {
-        nav.style.zIndex = '2105';
-        nav.style.pointerEvents = 'auto';
-      }
-      setTimeout(function(){
-        panel.scrollIntoView({behavior:'smooth', block:'start'});
-      }, 50);
-    };
+      var submit = panel.querySelector('[data-pk-rider="submit"]');
+      submit.addEventListener('click', async function(){
+        var status = panel.querySelector('[data-pk-rider="status"]');
+        var pickup = panel.querySelector('[data-pk-rider="pickup"]').value.trim();
+        var dropoff = panel.querySelector('[data-pk-rider="dropoff"]').value.trim();
+        var recipient = panel.querySelector('[data-pk-rider="recipient"]').value.trim();
+        var mobile = panel.querySelector('[data-pk-rider="mobile"]').value.trim();
+        if (!pickup || !dropoff || !recipient || !mobile) {
+          status.textContent = 'Please complete pickup, drop-off, recipient name and mobile number.';
+          return;
+        }
+        var sb = window.S18 || window.supabaseClient || window._supabase;
+        if (!sb || !sb.rpc) {
+          status.textContent = 'Online connection is not ready. Please check your internet connection.';
+          return;
+        }
+        submit.disabled = true;
+        status.textContent = 'Sending rider request…';
+        try {
+          var result = await sb.rpc('book_rider_request', {
+            p_pickup: pickup,
+            p_dropoff: dropoff,
+            p_recipient_name: recipient,
+            p_recipient_contact: mobile,
+            p_parcel_description: panel.querySelector('[data-pk-rider="service"]').value,
+            p_instructions: panel.querySelector('[data-pk-rider="notes"]').value.trim() || null
+          });
+          if (result.error) {
+            status.textContent = 'Request not sent: ' + result.error.message;
+          } else {
+            status.textContent = 'Rider request sent. Tracking number: ' + result.data + '. Please keep this number.';
+          }
+        } catch (error) {
+          status.textContent = 'Request not sent: ' + String(error && error.message || error);
+        } finally {
+          submit.disabled = false;
+        }
+      });
+      panel.querySelector('[data-pk-rider="close"]').addEventListener('click', function(){
+        panel.remove();
+      });
+    }
 
-    repaired.__pkRiderRepair = true;
-    window.pk17BookRider = repaired;
+    panel.style.display = 'block';
+    repairRiderTab();
+    panel.scrollIntoView({behavior:'smooth', block:'start'});
   }
 
   function openSection(id, focusPayment){
@@ -108,12 +156,18 @@ async function preparePage(response) {
   }
 
   document.addEventListener('click', function(event){
-    var button = event.target.closest('#pk17Shell .pk17-action');
+    var button = event.target.closest('#pk17Shell .pk17-action, #pk17cBook');
     if (!button) return;
     var action = (button.textContent || '').toLowerCase();
     // The repaired Rider handler opens the existing rider form and returns
     // control immediately; allow that button's own action to run.
-    if (action.includes('book rider')) return;
+    if (action.includes('book rider') || button.id === 'pk17cBook') {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      openBookRiderForm();
+      return;
+    }
 
     event.preventDefault();
     event.stopPropagation();
