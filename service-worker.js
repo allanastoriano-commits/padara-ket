@@ -1,4 +1,4 @@
-const CACHE = 'padara-ket-app-v10';
+const CACHE = 'padara-ket-app-v11';
 const APP_SHELL = [
   './',
   './index.html',
@@ -36,32 +36,6 @@ async function preparePage(response) {
     'inject();new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});setInterval(inject,700);',
     'inject();new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});'
   );
-  const footerStyle = `<style id="pk-footer-readable-style">
-#pk17Shell .pk17-bottom{
-  background:#171717!important;
-  border:1px solid #3b3b3b!important;
-  box-shadow:0 8px 24px rgba(0,0,0,.35)!important;
-}
-#pk17Shell .pk17-bottom button{
-  color:#fff!important;
-  -webkit-text-fill-color:#fff!important;
-  opacity:1!important;
-  font-weight:800!important;
-}
-#pk17Shell .pk17-bottom button b{
-  color:#ff8a24!important;
-  -webkit-text-fill-color:#ff8a24!important;
-}
-#pk17Shell .pk17-bottom button:focus-visible{
-  outline:3px solid #ff8a24!important;
-  outline-offset:-3px!important;
-}
-</style>`;
-  if (!html.includes('id="pk-footer-readable-style"')) {
-    const headEnd = html.toLowerCase().lastIndexOf('</head>');
-    if (headEnd >= 0) html = html.slice(0, headEnd) + footerStyle + html.slice(headEnd);
-  }
-
   const patch = `<script id="pk-dashboard-direct">
 (function(){
   function showDashboard(){
