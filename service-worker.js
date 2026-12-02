@@ -79,8 +79,9 @@ async function preparePage(response) {
 </script>`;
 
   if (!html.includes('id="pk-dashboard-direct"')) {
-    html = /<\\/body\\s*>/i.test(html)
-      ? html.replace(/<\\/body\\s*>/i, patch + '</body>')
+    const bodyEnd = html.toLowerCase().lastIndexOf('</body>');
+    html = bodyEnd >= 0
+      ? html.slice(0, bodyEnd) + patch + html.slice(bodyEnd)
       : html + patch;
   }
 
