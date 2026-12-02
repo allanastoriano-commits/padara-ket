@@ -1,4 +1,4 @@
-const CACHE = 'padara-ket-app-v2';
+const CACHE = 'padara-ket-app-v3';
 const APP_SHELL = [
   './',
   './index.html',
@@ -21,10 +21,83 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
+async function preparePage(response) {
+  if (!response || !response.ok) return response;
+  const contentType = response.headers.get('content-type') || '';
+  if (!contentType.includes('text/html')) return response;
+
+  let html = await response.text();
+  const patch = `<script id="pk-dashboard-direct">
+(function(){
+  function showDashboard(){
+    try { if (typeof window.pk17Install === 'function') window.pk17Install(); } catch (e) {}
+    window.scrollTo(0, 0);
+  }
+
+  function openSection(id, focusPayment){
+    try { if (typeof window.tab === 'function') window.tab(id); } catch (e) {}
+    var section = document.getElementById(id);
+    if (section) {
+      section.classList.remove('hide');
+      section.style.display = '';
+      section.scrollIntoView({behavior:'smooth', block:'start'});
+    }
+    if (focusPayment) {
+      var payment = document.getElementById('payment');
+      if (payment) {
+        setTimeout(function(){
+          payment.scrollIntoView({behavior:'smooth', block:'center'});
+          payment.focus();
+        }, 100);
+      }
+    }
+  }
+
+  document.addEventListener('click', function(event){
+    var button = event.target.closest('#pk17Shell .pk17-action');
+    if (!button) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+
+    var action = (button.textContent || '').toLowerCase();
+    if (action.includes('book rider')) {
+      if (typeof window.pk17BookRider === 'function') window.pk17BookRider();
+      return;
+    }
+    if (action.includes('send parcel')) { openSection('order', false); return; }
+    if (action.includes('track order')) { openSection('track', false); return; }
+    if (action.includes('pay now')) { openSection('order', true); return; }
+  }, true);
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', showDashboard, {once:true});
+  } else {
+    showDashboard();
+  }
+})();
+</script>`;
+
+  if (!html.includes('id="pk-dashboard-direct"')) {
+    html = /<\\/body\\s*>/i.test(html)
+      ? html.replace(/<\\/body\\s*>/i, patch + '</body>')
+      : html + patch;
+  }
+
+  const headers = new Headers(response.headers);
+  headers.delete('content-length');
+  headers.delete('content-encoding');
+  headers.delete('etag');
+  return new Response(html, {status: response.status, statusText: response.statusText, headers});
+}
+
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+
+  const isPage = event.request.mode === 'navigate' ||
+    url.pathname.endsWith('/') || url.pathname.endsWith('/index.html');
 
   event.respondWith(
     fetch(event.request)
@@ -33,8 +106,11 @@ self.addEventListener('fetch', event => {
           const copy = response.clone();
           caches.open(CACHE).then(cache => cache.put(event.request, copy));
         }
-        return response;
+        return isPage ? preparePage(response) : response;
       })
-      .catch(() => caches.match(event.request).then(cached => cached || caches.match('./index.html')))
+      .catch(async () => {
+        const cached = await caches.match(event.request) || await caches.match('./index.html');
+        return isPage ? preparePage(cached) : cached;
+      })
   );
 });
