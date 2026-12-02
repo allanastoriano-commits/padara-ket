@@ -36,12 +36,48 @@ async function preparePage(response) {
       '#pk17Shell .pk17-top, #pk17Shell .pk17-approvedHero, ' +
       '#pk17Shell #pk17bHead, #pk17Shell .pk17b-hero, #pk17Shell #pk17cVisual'
     ).forEach(function(node){ node.remove(); });
+    repairRiderTab();
     window.scrollTo(0, 0);
   }
 
   // Skip the two earlier dashboard variants; show the final pk17d dashboard first.
   window.pk17bInstall = function(){};
   window.pk17cInstall = function(){};
+
+  function repairRiderTab(){
+    var original = window.pk17BookRider;
+    if (typeof original !== 'function' || original.__pkRiderRepair) return;
+
+    var repaired = function(){
+      original.apply(window, arguments);
+      var panel = document.getElementById('pk23gBookRider');
+      var shell = document.getElementById('pk17Shell');
+      if (!panel || !shell) return;
+
+      var nav = shell.querySelector('.pk17-bottom');
+      panel.style.position = 'static';
+      panel.style.zIndex = 'auto';
+      panel.style.pointerEvents = 'auto';
+      panel.style.width = 'auto';
+      panel.style.maxWidth = 'none';
+      panel.style.margin = '16px 0 110px';
+
+      if (!shell.contains(panel)) {
+        if (nav) shell.insertBefore(panel, nav);
+        else shell.appendChild(panel);
+      }
+      if (nav) {
+        nav.style.zIndex = '2105';
+        nav.style.pointerEvents = 'auto';
+      }
+      setTimeout(function(){
+        panel.scrollIntoView({behavior:'smooth', block:'start'});
+      }, 50);
+    };
+
+    repaired.__pkRiderRepair = true;
+    window.pk17BookRider = repaired;
+  }
 
   function openSection(id, focusPayment){
     try { if (typeof window.tab === 'function') window.tab(id); } catch (e) {}
@@ -65,15 +101,13 @@ async function preparePage(response) {
   document.addEventListener('click', function(event){
     var button = event.target.closest('#pk17Shell .pk17-action');
     if (!button) return;
+    var action = (button.textContent || '').toLowerCase();
+    // Let the Rider tab's own click handler run; the repaired form handles its placement.
+    if (action.includes('book rider')) return;
+
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
-
-    var action = (button.textContent || '').toLowerCase();
-    if (action.includes('book rider')) {
-      if (typeof window.pk17BookRider === 'function') window.pk17BookRider();
-      return;
-    }
     if (action.includes('send parcel')) { openSection('order', false); return; }
     if (action.includes('track order')) { openSection('track', false); return; }
     if (action.includes('pay now')) { openSection('order', true); return; }
