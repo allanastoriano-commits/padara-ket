@@ -1,4 +1,4 @@
-const CACHE = 'padara-ket-app-v6';
+const CACHE = 'padara-ket-app-v7';
 const APP_SHELL = [
   './',
   './index.html',
@@ -30,7 +30,7 @@ async function preparePage(response) {
   // Guard the Book Rider observer against recursively rewriting unchanged labels.
   html = html.replace(
     'function sync(){var x=ROUTES[route.value]||ROUTES.local;pb.textContent="SELECT "+x[0]+" PICK-UP BARANGAY";db.textContent="SELECT "+x[1]+" DROP-OFF BARANGAY";',
-    'function sync(){var x=ROUTES[route.value]||ROUTES.local;pb.textContent="SELECT "+x[0]+" PICK-UP BARANGAY";db.textContent="SELECT "+x[1]+" DROP-OFF BARANGAY";'
+    'function sync(){var x=ROUTES[route.value]||ROUTES.local;var p="SELECT "+x[0]+" PICK-UP BARANGAY",d="SELECT "+x[1]+" DROP-OFF BARANGAY";if(pb.textContent!==p)pb.textContent=p;if(db.textContent!==d)db.textContent=d;'
   );
   html = html.replace(
     'inject();new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});setInterval(inject,700);',
