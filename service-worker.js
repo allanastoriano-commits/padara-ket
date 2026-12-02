@@ -31,8 +31,17 @@ async function preparePage(response) {
 (function(){
   function showDashboard(){
     try { if (typeof window.pk17Install === 'function') window.pk17Install(); } catch (e) {}
+    try { if (typeof window.pk17dInstall === 'function') window.pk17dInstall(); } catch (e) {}
+    document.querySelectorAll(
+      '#pk17Shell .pk17-top, #pk17Shell .pk17-approvedHero, ' +
+      '#pk17Shell #pk17bHead, #pk17Shell .pk17b-hero, #pk17Shell #pk17cVisual'
+    ).forEach(function(node){ node.remove(); });
     window.scrollTo(0, 0);
   }
+
+  // Skip the two earlier dashboard variants; show the final pk17d dashboard first.
+  window.pk17bInstall = function(){};
+  window.pk17cInstall = function(){};
 
   function openSection(id, focusPayment){
     try { if (typeof window.tab === 'function') window.tab(id); } catch (e) {}
