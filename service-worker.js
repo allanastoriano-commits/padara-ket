@@ -1,4 +1,4 @@
-const CACHE = 'padara-ket-app-v5';
+const CACHE = 'padara-ket-app-v6';
 const APP_SHELL = [
   './',
   './index.html',
@@ -89,8 +89,13 @@ async function preparePage(response) {
     var button = event.target.closest('#pk17Shell .pk17-action');
     if (!button) return;
     var action = (button.textContent || '').toLowerCase();
-    // Let the Rider tab's own click handler run; the repaired form handles its placement.
-    if (action.includes('book rider')) return;
+    if (action.includes('book rider')) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      openSection('order', false);
+      return;
+    }
 
     event.preventDefault();
     event.stopPropagation();
