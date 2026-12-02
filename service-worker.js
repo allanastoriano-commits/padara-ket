@@ -30,7 +30,7 @@ async function preparePage(response) {
   // Guard the Book Rider observer against recursively rewriting unchanged labels.
   html = html.replace(
     'function sync(){var x=ROUTES[route.value]||ROUTES.local;pb.textContent="SELECT "+x[0]+" PICK-UP BARANGAY";db.textContent="SELECT "+x[1]+" DROP-OFF BARANGAY";',
-    'function sync(){var x=ROUTES[route.value]||ROUTES.local;var pickupLabel="SELECT "+x[0]+" PICK-UP BARANGAY",dropLabel="SELECT "+x[1]+" DROP-OFF BARANGAY";if(pb.textContent!==pickupLabel)pb.textContent=pickupLabel;if(db.textContent!==dropLabel)db.textContent=dropLabel;'
+    'function sync(){var x=ROUTES[route.value]||ROUTES.local;pb.textContent="SELECT "+x[0]+" PICK-UP BARANGAY";db.textContent="SELECT "+x[1]+" DROP-OFF BARANGAY";'
   );
   html = html.replace(
     'inject();new MutationObserver(inject).observe(document.body,{childList:true,subtree:true});setInterval(inject,700);',
