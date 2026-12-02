@@ -1,4 +1,4 @@
-const CACHE = 'padara-ket-app-v11';
+const CACHE = 'padara-ket-app-v12';
 const APP_SHELL = [
   './',
   './index.html',
@@ -27,6 +27,13 @@ async function preparePage(response) {
   if (!contentType.includes('text/html')) return response;
 
   let html = await response.text();
+  // Restore the PADARA KET logo for browser shortcuts and installed app icons.
+  if (!html.includes('rel="manifest"')) {
+    html = html.replace(
+      '<head>',
+      '<head><link rel="manifest" href="./manifest.json"><link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">'
+    );
+  }
   // Guard the Book Rider observer against recursively rewriting unchanged labels.
   html = html.replace(
     'function sync(){var x=ROUTES[route.value]||ROUTES.local;pb.textContent="SELECT "+x[0]+" PICK-UP BARANGAY";db.textContent="SELECT "+x[1]+" DROP-OFF BARANGAY";',
