@@ -1,4 +1,4 @@
-const CACHE = 'padara-ket-app-v7';
+const CACHE = 'padara-ket-app-v8';
 const APP_SHELL = [
   './',
   './index.html',
@@ -54,16 +54,38 @@ async function preparePage(response) {
   window.pk17cInstall = function(){};
 
   function repairRiderTab(){
-    // Book Rider must use the app's existing Delivery Request flow.
-    // The injected standalone rider form duplicates the booking state and can
-    // stall the dashboard and its fixed navigation on mobile.
-    var routeToRequest = function(){
-      if (typeof window.pk17Go === 'function') return window.pk17Go('order');
-      openSection('order', false);
+    var original = window.pk17BookRider;
+    if (typeof original !== 'function' || original.__pkRiderRepair) return;
+
+    var repaired = function(){
+      original.apply(window, arguments);
+      var panel = document.getElementById('pk23gBookRider');
+      var shell = document.getElementById('pk17Shell');
+      if (!panel || !shell) return;
+
+      var nav = shell.querySelector('.pk17-bottom');
+      panel.style.position = 'static';
+      panel.style.zIndex = 'auto';
+      panel.style.pointerEvents = 'auto';
+      panel.style.width = 'auto';
+      panel.style.maxWidth = 'none';
+      panel.style.margin = '16px 0 110px';
+
+      if (!shell.contains(panel)) {
+        if (nav) shell.insertBefore(panel, nav);
+        else shell.appendChild(panel);
+      }
+      if (nav) {
+        nav.style.zIndex = '2105';
+        nav.style.pointerEvents = 'auto';
+      }
+      setTimeout(function(){
+        panel.scrollIntoView({behavior:'smooth', block:'start'});
+      }, 50);
     };
-    routeToRequest.__pkRiderRepair = true;
-    window.pk17BookRider = routeToRequest;
-    window.pkBookRider = routeToRequest;
+
+    repaired.__pkRiderRepair = true;
+    window.pk17BookRider = repaired;
   }
 
   function openSection(id, focusPayment){
@@ -89,13 +111,9 @@ async function preparePage(response) {
     var button = event.target.closest('#pk17Shell .pk17-action');
     if (!button) return;
     var action = (button.textContent || '').toLowerCase();
-    if (action.includes('book rider')) {
-      event.preventDefault();
-      event.stopPropagation();
-      event.stopImmediatePropagation();
-      openSection('order', false);
-      return;
-    }
+    // The repaired Rider handler opens the existing rider form and returns
+    // control immediately; allow that button's own action to run.
+    if (action.includes('book rider')) return;
 
     event.preventDefault();
     event.stopPropagation();
