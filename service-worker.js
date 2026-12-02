@@ -1,10 +1,15 @@
-const CACHE = 'padara-ket-app-v12';
+const CACHE = 'padara-ket-app-v13';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './assets/padara-card.webp',
+  './assets/padara-logo.webp',
+  './assets/padara-dashboard.webp',
+  './assets/padara-banner.webp',
+  './assets/padara-social-preview.jpg'
 ];
 
 self.addEventListener('install', event => {
