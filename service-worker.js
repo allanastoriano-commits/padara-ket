@@ -1,14 +1,41 @@
-// PADARA KET clean rebuild — no HTML rewriting or injected handlers.
-const CACHE='padara-ket-app-clean-20261206-v1';
-const SHELL=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./pk-clean-logo.png','./pk-clean-dashboard.png'];
-self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting();});
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('padara-ket-app-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{
- const r=e.request,u=new URL(r.url);
- if(r.method!=='GET'||u.origin!==self.location.origin)return;
- if(r.mode==='navigate'){
-  e.respondWith(fetch(r).then(async res=>{if(res.ok){const c=await caches.open(CACHE);await c.put('./index.html',res.clone());}return res;}).catch(()=>caches.match('./index.html')));
- }else if(SHELL.some(p=>new URL(p,self.registration.scope).pathname===u.pathname)){
-  e.respondWith(caches.match(r).then(hit=>hit||fetch(r).then(async res=>{if(res.ok){const c=await caches.open(CACHE);await c.put(r,res.clone());}return res;})));
- }
+// PADARA KET candidate: versioned, cache-first application shell.
+// Bump CACHE whenever the shell or its assets change.
+const CACHE = 'padara-ket-app-clean-20261212-v2';
+const INDEX = './index.html';
+const SHELL = [INDEX, './manifest.json', './icon-192.png', './icon-512.png',
+  './pk-clean-logo.png', './pk-clean-dashboard.png'];
+const scoped = p => new URL(p, self.registration.scope).href;
+const shellUrls = new Set(SHELL.map(scoped));
+const root = new URL(self.registration.scope).pathname;
+const indexPath = new URL(INDEX, self.registration.scope).pathname;
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache =>
+    cache.addAll(SHELL.map(p => new Request(scoped(p), {cache: 'reload'})))));
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(k => k.startsWith('padara-ket-app-') && k !== CACHE)
+    .map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+async function serveShell(url) {
+  const cache = await caches.open(CACHE);
+  const saved = await cache.match(url);
+  if (saved) return saved;
+  // An evicted or missing shell asset can be recovered from the network.
+  return fetch(url);
+}
+
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.mode === 'navigate' && (url.pathname === root || url.pathname === indexPath)) {
+    event.respondWith(serveShell(scoped(INDEX)));
+    return;
+  }
+  if (shellUrls.has(url.href)) event.respondWith(serveShell(url.href));
+  // Other pages, Supabase requests and non-shell assets are never intercepted.
 });
