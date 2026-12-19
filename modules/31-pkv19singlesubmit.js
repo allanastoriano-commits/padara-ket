@@ -6,6 +6,8 @@
   const R=g("route"),S=g("service"),SN=g("sender"),SC=g("sc"),RN=g("recipient"),RC=g("rc"),
         PU=g("pickup"),DO=g("dropoff"),PA=g("parcel"),SZ=g("size"),PM=g("payment"),IN=g("instructions");
 
+  const weight=Number(g("pkWeightKg")?.value), declared=Number(g("pkDeclaredValue")?.value);
+  if(!g("pkWeightKg")?.value || !Number.isFinite(weight)||weight<=0 || !g("pkDeclaredValue")?.value || !Number.isFinite(declared)||declared<0){alert("Please enter a valid parcel weight and declared value.");return;}
   const fields=[["Sender Name",SN],["Sender Contact Number",SC],["Recipient Name",RN],
     ["Recipient Contact Number",RC],["Pick-up Address",PU],["Delivery Address",DO],["Parcel Description",PA]];
   const miss=fields.find(x=>!x[1]||!String(x[1].value||"").trim());
@@ -23,13 +25,13 @@
    recipient_name:RN.value.trim().toUpperCase(),recipient_contact:RC.value.trim(),
    pickup:PU.value.trim().toUpperCase(),dropoff:DO.value.trim().toUpperCase(),
    parcel_description:PA.value.trim().toUpperCase(),parcel_size:SZ.value.toUpperCase(),
-   instructions:IN.value.trim()?IN.value.trim().toUpperCase():null,
-   customer_payment_method:PM.value.toUpperCase(),fee:pkFeeForOnline(),status:"BOOKED",payment_status:"UNPAID"};
+   instructions:["Weight: "+weight+" kg","Declared value: PHP "+declared.toFixed(2),IN.value.trim()].filter(Boolean).join(" | "),
+   customer_payment_method:PM.value.toUpperCase(),fee:null,status:"BOOKED",payment_status:"UNPAID"};
   try{
    const saved=await pkOnlineRequest("/rest/v1/deliveries?select=tracking_number,route,pickup,dropoff,status",
     {method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify(row)});
-   alert("ONLINE BOOKING CONFIRMED. Tracking Number: "+tr);
-   if(notice)notice.innerHTML='<div style="padding:14px;background:#eaf8ee;color:#176b2c;border-radius:10px;font-weight:900">✓ ONLINE BOOKING CONFIRMED<br>TRACKING NUMBER: '+tr+'</div>';
+   alert("REQUEST RECEIVED — AWAITING ADMIN QUOTATION (minimum PHP 30). Tracking Number: "+tr);
+   if(notice)notice.innerHTML='<div style="padding:14px;background:#eaf8ee;color:#176b2c;border-radius:10px;font-weight:900">✓ REQUEST RECEIVED — AWAITING ADMIN QUOTATION (minimum PHP 30)<br>TRACKING NUMBER: '+tr+'</div>';
   }catch(err){
    alert("NOT SAVED ONLINE: "+String(err.message||err));
    if(notice)notice.innerHTML='<div style="padding:14px;background:#ffe9e9;color:#9b111e;border-radius:10px;font-weight:900">✕ NOT SAVED ONLINE</div>';
