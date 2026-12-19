@@ -234,7 +234,7 @@ function openQuote(i){
 }
 async function saveQuote(){
  const i=Number(document.getElementById('quoteIndex').value),a=Number(document.getElementById('quoteAmount').value);
- if(!Number.isFinite(a)||a<=0){alert('Please enter a valid approved delivery fee greater than zero.');return}
+ if(!Number.isFinite(a)||a<30){alert('Minimum delivery fee is ₱30.');return}
  const o=orders[i];
  const note=document.getElementById('quoteNote').value.trim();
  const quoteDate=new Date().toISOString();
