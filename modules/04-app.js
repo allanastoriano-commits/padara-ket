@@ -189,7 +189,7 @@ async function pk27ApproveQuote(){
   const amount=Number(document.getElementById('pk27amount').value);
   const note=document.getElementById('pk27note').value.trim();
   if(!tracking)return alert('Tracking number is missing.');
-  if(!Number.isFinite(amount)||amount<=0)return alert('Please enter a valid approved delivery fee greater than zero.');
+  if(!Number.isFinite(amount)||amount<30)return alert('Minimum delivery fee is ₱30.');
   if(!confirm('Approve delivery quotation of ₱'+amount.toFixed(2)+' for '+tracking+'?'))return;
   try{
     await pkOnlineUpdate(tracking,{fee:amount,quoteApproved:true,quoteNote:note,quoteDate:new Date().toISOString()});
@@ -216,7 +216,7 @@ function pk27Install(){
     '<div id="pk27quote" style="display:none">'+
       '<h4 id="pk27quoteTitle">Approve Quotation</h4>'+
       '<input id="pk27tracking" type="hidden">'+
-      '<label>APPROVED DELIVERY FEE (₱)</label><input id="pk27amount" type="number" min="1" step="0.01" inputmode="decimal">'+
+      '<label>APPROVED DELIVERY FEE (₱)</label><input id="pk27amount" type="number" min="30" step="0.01" inputmode="decimal">'+
       '<label>QUOTATION NOTE (OPTIONAL)</label><textarea id="pk27note" rows="3"></textarea>'+
       '<button type="button" onclick="pk27ApproveQuote()">APPROVE & SAVE ONLINE</button>'+
       '<button type="button" onclick="document.getElementById(\'pk27quote\').style.display=\'none\'">CANCEL</button>'+
