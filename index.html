@@ -106,7 +106,7 @@ body{font-family:Arial;margin:0;background:#f4f4f4;color:#222}header{background:
 <button type="button" id="pkGamayDropBtn" class="pkGamaySelectBtn">SELECT DELIVERY BARANGAY</button></div>
 
 <label>Parcel Description</label><input id="parcel" placeholder="Example: documents, food, small parcel">
-<label>Parcel Size</label>
+<label for="pkWeightKg">Actual or estimated parcel weight (kg)</label><input id="pkWeightKg" type="number" min="0.01" step="0.01" placeholder="Example: 1.5"><label for="pkDeclaredValue">Declared parcel value (₱)</label><input id="pkDeclaredValue" type="number" min="0" step="0.01" placeholder="Example: 500"><label>Parcel Size</label>
 <select id="size" onchange="calc()">
 <option value="small">Small / up to 3 kg</option>
 <option value="medium">Medium / over 3–5 kg</option>
@@ -180,7 +180,7 @@ body{font-family:Arial;margin:0;background:#f4f4f4;color:#222}header{background:
 <div id="quotePanel" class="c" style="display:none;margin-top:14px;border:2px solid #f58220;background:#fff8f1">
 <h3 style="margin-top:0;color:#f58220">Admin Delivery Quotation</h3><input type="hidden" id="quoteIndex">
 <label>Tracking Number</label><input id="quoteTracking" readonly>
-<label>Approved Delivery Fee (₱)</label><input id="quoteAmount" type="number" min="1" step="1" placeholder="Enter approved delivery fee">
+<label>Approved Delivery Fee (₱)</label><input id="quoteAmount" type="number" min="30" step="1" placeholder="Enter approved delivery fee">
 <label>Quotation Note (optional)</label><textarea id="quoteNote" placeholder="Example: Large parcel / special handling"></textarea>
 <button type="button" onclick="saveQuote()">SAVE APPROVED QUOTATION</button>
 <button type="button" class="secondary" onclick="document.getElementById('quotePanel').style.display='none'">CANCEL</button></div>
