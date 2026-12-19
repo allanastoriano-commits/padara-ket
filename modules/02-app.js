@@ -52,10 +52,38 @@ async function trackIt(){
     '<p><b>Recipient:</b> '+o.recipient_name+'</p><p><b>Parcel:</b> '+o.parcel_description+'</p>'+
     '<p><b>Delivery Fee:</b> '+(o.fee==null?'PENDING ADMIN QUOTATION':'₱'+Number(o.fee).toFixed(2))+'</p>'+timeline+
     '<p class="note">✓ This status was read from the PADARA KET online database.</p></div>';
+   await pkPhase1QuoteControls(result,q);
  }catch(err){
    console.error(err); result.innerHTML='<p>Unable to reach online tracking. Please check your internet connection and try again.</p>';
  }
 }
+
+async function pkPhase1QuoteControls(host, tracking){
+ const panel=document.createElement('section');
+ panel.style.cssText='padding:12px;margin:12px 0;border:1px solid #f58220;border-radius:10px';
+ host.appendChild(panel);
+ try{
+  const rows=await pkOnlineRequest('/rest/v1/rpc/pk_quote_status',{method:'POST',body:JSON.stringify({p_tracking:tracking})});
+  const q=Array.isArray(rows)?rows[0]:rows;
+  if(!q||!q.required){panel.remove();return;}
+  const title=document.createElement('p');panel.appendChild(title);
+  title.textContent=q.fee==null?'Awaiting Admin quotation — minimum ₱30':'Quoted delivery fee: ₱'+Number(q.fee).toFixed(2)+' — '+q.decision;
+  if(q.fee==null||q.decision!=='PENDING')return;
+  const input=document.createElement('input');input.type='tel';input.placeholder='Registered sender mobile number';input.autocomplete='tel';panel.appendChild(input);
+  for(const decision of ['ACCEPTED','DECLINED']){
+   const b=document.createElement('button');b.type='button';b.textContent=decision==='ACCEPTED'?'ACCEPT QUOTATION':'DECLINE QUOTATION';panel.appendChild(b);
+   b.onclick=async()=>{
+    const mobile=input.value.replace(/\s/g,'');
+    if(!/^09\d{9}$/.test(mobile)){alert('Enter the registered sender mobile number.');return;}
+    if(!confirm(b.textContent+' of ₱'+Number(q.fee).toFixed(2)+'?'))return;
+    panel.querySelectorAll('button').forEach(x=>x.disabled=true);
+    try{await pkOnlineRequest('/rest/v1/rpc/pk_quote_decide',{method:'POST',body:JSON.stringify({p_tracking:tracking,p_mobile:mobile,p_fee:q.fee,p_version:q.version,p_decision:decision})});await trackIt();}
+    catch(e){alert('Confirmation not saved. Check the mobile number or refresh the quotation.');panel.querySelectorAll('button').forEach(x=>x.disabled=false);}
+   };
+  }
+ }catch(e){panel.textContent='Quotation confirmation unavailable. Please refresh tracking.';}
+}
+
 window.addEventListener('DOMContentLoaded',function(){
   loadOnlineRates();
   const h=document.querySelector('header .tag');
