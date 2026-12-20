@@ -26,7 +26,7 @@
    pickup:PU.value.trim().toUpperCase(),dropoff:DO.value.trim().toUpperCase(),
    parcel_description:PA.value.trim().toUpperCase(),parcel_size:SZ.value.toUpperCase(),
    instructions:["Weight: "+weight+" kg","Declared value: PHP "+declared.toFixed(2),IN.value.trim()].filter(Boolean).join(" | "),
-   customer_payment_method:PM.value.toUpperCase(),fee:null,status:"BOOKED",payment_status:"UNPAID"};
+   customer_payment_method:PM.value.toUpperCase(),fee:null,quote_required:true,status:"BOOKED",payment_status:"UNPAID"};
   try{
    const saved=await pkOnlineRequest("/rest/v1/deliveries?select=tracking_number,route,pickup,dropoff,status",
     {method:"POST",headers:{"Prefer":"return=minimal"},body:JSON.stringify(row)});
