@@ -155,7 +155,8 @@ async function pk27LoadCustomerBookings(){
           '<div><b>Parcel:</b> '+pk27Esc(r.parcel_description)+'</div>'+
           '<div><b>Status:</b> '+pk27Esc(r.status)+'</div>'+
           '<div><b>Delivery Fee:</b> '+(pending?'<span class="pk27warn">PENDING ADMIN QUOTATION</span>':pk27Money(r.fee))+'</div>'+
-          (pending?'<button type="button" onclick="pk27OpenQuote(\''+pk27Esc(r.tracking_number)+'\')">APPROVE QUOTATION</button>':'')+
+          (r.quote_required?'<div><b>Customer confirmation:</b> '+pk27Esc(r.customer_quote_decision||'PENDING')+'</div><div><b>Details:</b> '+pk27Esc(r.instructions||'')+'</div>':'')+
+          ((pending||(r.quote_required&&r.status==='BOOKED'&&r.payment_status==='UNPAID'))?'<button type="button" onclick="pk27OpenQuote(\''+pk27Esc(r.tracking_number)+'\')">ISSUE / REVISE QUOTATION</button>':'')+
         '</div>';
       }).join('');
     }
@@ -172,8 +173,8 @@ function pk27OpenQuote(tracking){
   }
   document.getElementById('pk27tracking').value=tracking;
   document.getElementById('pk27quoteTitle').textContent='Quotation for '+tracking;
-  document.getElementById('pk27amount').value='';
-  document.getElementById('pk27note').value='';
+  document.getElementById('pk27amount').value=r.fee==null?'':r.fee;
+  document.getElementById('pk27note').value=r.quote_note||'';
   document.getElementById('pk27quote').style.display='block';
   document.getElementById('pk27amount').focus();
 }
